@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TWeight RS232 Bridge - WebSocket Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .connection-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-connect {
+            background: #10b981;
+            color: white;
+        }
+        .btn-connect:hover {
+            background: #059669;
+        }
+        .btn-disconnect {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-disconnect:hover {
+            background: #dc2626;
+        }
+        .btn-disconnect:disabled,
+        .btn-connect:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .status.disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .status.connecting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .status.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .weight-display {
+            background: #1f2937;
+            color: #10b981;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+        .weight-value {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .weight-info {
+            font-size: 14px;
+            color: #9ca3af;
+        }
+        .log-panel {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 15px;
+            border-radius: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            padding: 5px;
+            border-bottom: 1px solid #374151;
+        }
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        .log-time {
+            color: #9ca3af;
+        }
+        .log-info {
+            color: #60a5fa;
+        }
+        .log-success {
+            color: #34d399;
+        }
+        .log-error {
+            color: #f87171;
+        }
+        .log-warning {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔌 TWeight RS232 Bridge</h1>
+        <p class="subtitle">WebSocket Connection Test</p>
+
+        <div class="connection-panel">
+            <div class="input-group">
+                <label for="protocol">Protocol:</label>
+                <select id="protocol">
+                    <option value="ws">ws:// (HTTP - Port 5080)</option>
+                    <option value="wss">wss:// (HTTPS - Port 5443)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="host">Host:</label>
+                <input type="text" id="host" value="localhost" placeholder="localhost">
+            </div>
+            <div class="input-group">
+                <label for="port">Port:</label>
+                <input type="number" id="port" value="5080" placeholder="5080">
+            </div>
+            <div class="input-group">
+                <label for="path">Path:</label>
+                <input type="text" id="path" value="/ws" placeholder="/ws">
+            </div>
+            <div class="button-group">
+                <button class="btn-connect" id="connectBtn">Connect</button>
+                <button class="btn-disconnect" id="disconnectBtn" disabled>Disconnect</button>
+            </div>
+        </div>
+
+        <div id="status" class="status disconnected">
+            ⭕ Disconnected
+        </div>
+
+        <div class="weight-display">
+            <div class="weight-value" id="weightValue">---</div>
+            <div class="weight-info" id="weightInfo">Waiting for data...</div>
+        </div>
+
+        <div class="log-panel" id="logPanel">
+            <div class="log-entry log-info">
+                <span class="log-time">[Ready]</span> Ready to connect to WebSocket server
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        const protocolSelect = document.getElementById('protocol');
+        const hostInput = document.getElementById('host');
+        const portInput = document.getElementById('port');
+        const pathInput = document.getElementById('path');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const statusDiv = document.getElementById('status');
+        const weightValue = document.getElementById('weightValue');
+        const weightInfo = document.getElementById('weightInfo');
+        const logPanel = document.getElementById('logPanel');
+
+        // Update port when protocol changes
+        protocolSelect.addEventListener('change', function() {
+            if (this.value === 'ws') {
+                portInput.value = '5080';
+            } else {
+                portInput.value = '5443';
+            }
+        });
+
+        function log(message, type = 'info') {
+            const time = new Date().toLocaleTimeString('th-TH');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `<span class="log-time">[${time}]</span> ${message}`;
+            logPanel.appendChild(entry);
+            logPanel.scrollTop = logPanel.scrollHeight;
+        }
+
+        function updateStatus(status, text) {
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = text;
+        }
+
+        function connect() {
+            const protocol = protocolSelect.value;
+            const host = hostInput.value;
+            const port = portInput.value;
+            const path = pathInput.value;
+            const url = `${protocol}://${host}:${port}${path}`;
+
+            log(`Connecting to ${url}...`, 'info');
+            updateStatus('connecting', '🔄 Connecting...');
+
+            try {
+                ws = new WebSocket(url);
+
+                ws.onopen = function() {
+                    log('✅ Connected successfully!', 'success');
+                    updateStatus('connected', '✅ Connected');
+                    connectBtn.disabled = true;
+                    disconnectBtn.disabled = false;
+                };
+
+                ws.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        log(`📦 Received: ${JSON.stringify(data)}`, 'success');
+                        
+                        // Update weight display
+                        if (data.weight !== undefined) {
+                            weightValue.textContent = `${data.weight} ${data.unit || 'kg'}`;
+                            const stable = data.stable ? '✅ Stable' : '⚠️ Unstable';
+                            const port = data.port || 'Unknown';
+                            const time = new Date(data.timestamp).toLocaleTimeString('th-TH');
+                            weightInfo.textContent = `${stable} | Port: ${port} | ${time}`;
+                        }
+                    } catch (e) {
+                        log(`⚠️ Failed to parse message: ${event.data}`, 'warning');
+                    }
+                };
+
+                ws.onerror = function(error) {
+                    log(`❌ WebSocket error occurred`, 'error');
+                    console.error('WebSocket error:', error);
+                };
+
+                ws.onclose = function(event) {
+                    log(`🔌 Connection closed (Code: ${event.code}, Reason: ${event.reason || 'None'})`, 'warning');
+                    updateStatus('disconnected', '⭕ Disconnected');
+                    connectBtn.disabled = false;
+                    disconnectBtn.disabled = true;
+                    weightValue.textContent = '---';
+                    weightInfo.textContent = 'Waiting for data...';
+                };
+
+            } catch (error) {
+                log(`❌ Failed to connect: ${error.message}`, 'error');
+                updateStatus('disconnected', '❌ Connection Failed');
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                log('Disconnecting...', 'info');
+                ws.close();
+                ws = null;
+            }
+        }
+
+        connectBtn.addEventListener('click', connect);
+        disconnectBtn.addEventListener('click', disconnect);
+
+        // Auto-connect on load (optional)
+        // connect();
+    </script>
+</body>
+</html>

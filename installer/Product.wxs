@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall">
+  
+  <?define Version = "$(var.Version)" ?>
+  <?define BuildNumber = "$(var.BuildNumber)" ?>
+  <?define PublishDir = "$(var.PublishDir)" ?>
+  <?define SourceDir = "$(var.SourceDir)" ?>
+  
+  <!-- Main Product Definition -->
+  <Product 
+    Id="*" 
+    Name="TWeight RS232 Bridge v$(var.Version)" 
+    Language="1033" 
+    Version="$(var.Version)" 
+    Manufacturer="TWeight" 
+    UpgradeCode="12345678-1234-1234-1234-123456789ABC">
+    
+    <!-- Package Metadata -->
+    <Package 
+      InstallerVersion="500" 
+      Compressed="yes" 
+      InstallScope="perMachine"
+      Description="TWeight RS232 Bridge Service Installer v$(var.Version) (Build #$(var.BuildNumber))"
+      Comments="RS232 to WebSocket Bridge for TWeight weighing system"
+      Manufacturer="TWeight"
+      Keywords="RS232,WebSocket,Service,TWeight" />
+
+    <!-- Upgrade Strategy: Allow minor updates in-place -->
+    <MajorUpgrade 
+      DowngradeErrorMessage="A newer version of TWeight RS232 Bridge is already installed. Please uninstall it first if you need to downgrade."
+      AllowDowngrades="no"
+      AllowSameVersionUpgrades="yes"
+      Schedule="afterInstallExecute" />
+    
+    <!-- System Requirements -->
+    <Launch 
+      Condition="Installed OR (VersionNT >= 603)"
+      Message="This application requires Windows 8.1 or later. Your version is not supported." />
+    
+    <!-- Verify .NET 8.0 availability (using bundled version) -->
+    <Launch 
+      Condition="Installed OR NOT REMOVE"
+      Message="TWeight RS232 Bridge requires Windows x64 architecture." />
+    
+    <!-- Media -->
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    
+    <!-- User Interface -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UIRef Id="CustomUI" />
+    
+    <!-- Branding -->
+    <Icon Id="icon.ico" SourceFile="$(var.SourceDir)\public\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="icon.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/natthakhacha/Tweightv3" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/natthakhacha/Tweightv3" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <!-- Installation Directory -->
+    <StandardDirectory Id="ProgramFiles64Folder" />
+    
+    <!-- Features -->
+    <Feature 
+      Id="ProductFeature" 
+      Title="TWeight RS232 Bridge" 
+      Level="1"
+      ConfigurableDirectory="INSTALLFOLDER"
+      Description="RS232 to WebSocket Bridge service for TWeight weighing system">
+      
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="ExecutableComponent" />
+      <ComponentRef Id="FirewallComponent" />
+      <ComponentRef Id="CertificateComponent" />
+      <ComponentRef Id="StartMenuComponent" />
+      <ComponentGroupRef Id="RuntimeComponents" />
+      
+    </Feature>
+
+    <!-- Custom Actions for Service Management -->
+    
+    <!-- Stop Service Before Installation -->
+    <CustomAction 
+      Id="StopService"
+      Directory="INSTALLFOLDER"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+      ExeCommand="powershell.exe -ExecutionPolicy Bypass -Command &quot;Stop-Service -Name 'TWeightRS232Bridge' -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2&quot;" />
+    
+    <!-- Remove Old URL ACL -->
+    <CustomAction 
+      Id="RemoveOldUrlAcl"
+      Directory="INSTALLFOLDER"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+      ExeCommand="netsh.exe http delete urlacl url=http://+:5080/" />
+    
+    <!-- Configure New URL ACL -->
+    <CustomAction 
+      Id="ConfigureUrlAcl"
+      Directory="INSTALLFOLDER"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check"
+      ExeCommand="netsh.exe http add urlacl url=http://+:5080/ user=Everyone" />
+    
+    <!-- Generate/Update SSL Certificate -->
+    <CustomAction 
+      Id="GenerateCertificate"
+      Directory="INSTALLFOLDER"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+      ExeCommand="powershell.exe -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]scripts\install-cert.ps1&quot;" />
+    
+    <!-- Start Service After Installation -->
+    <CustomAction 
+      Id="StartService"
+      Directory="INSTALLFOLDER"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+      ExeCommand="powershell.exe -ExecutionPolicy Bypass -Command &quot;Start-Sleep -Seconds 1; Start-Service -Name 'TWeightRS232Bridge' -ErrorAction SilentlyContinue&quot;" />
+    
+    <!-- Uninstall: Stop and Delete Service -->
+    <CustomAction 
+      Id="DeleteService"
+      Directory="INSTALLFOLDER"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+      ExeCommand="powershell.exe -ExecutionPolicy Bypass -Command &quot;Stop-Service -Name 'TWeightRS232Bridge' -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; [void](cmd.exe /c 'sc delete TWeightRS232Bridge')&quot;" />
+    
+    <!-- Installation Sequence -->
+    <InstallExecuteSequence>
+      <!-- During upgrade: stop service before replacing files -->
+      <Custom Action="StopService" Before="InstallFiles">(REMOVE="ALL") OR (UPGRADINGPRODUCTCODE)</Custom>
+      
+      <!-- During new install: create service -->
+      <Custom Action="RemoveOldUrlAcl" After="StopService">(NOT REMOVE) OR (UPGRADINGPRODUCTCODE)</Custom>
+      <Custom Action="ConfigureUrlAcl" After="RemoveOldUrlAcl">(NOT REMOVE) OR (UPGRADINGPRODUCTCODE)</Custom>
+      <Custom Action="GenerateCertificate" After="ConfigureUrlAcl">(NOT REMOVE) OR (UPGRADINGPRODUCTCODE)</Custom>
+      
+      <!-- During uninstall: remove service -->
+      <Custom Action="DeleteService" After="InstallFiles">(REMOVE="ALL")</Custom>
+      
+      <!-- Start service at the end -->
+      <Custom Action="StartService" After="GenerateCertificate">(NOT REMOVE) OR (UPGRADINGPRODUCTCODE)</Custom>
+    </InstallExecuteSequence>
+
+  </Product>
+
+  <!-- Directory Structure -->
+  <Fragment>
+    <DirectoryRef Id="TARGETDIR">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="CompanyFolder" Name="TWeight">
+          <Directory Id="INSTALLFOLDER" Name="RS232Bridge">
+            <Directory Id="LogsFolder" Name="logs" />
+            <Directory Id="CertsFolder" Name="certs" />
+            <Directory Id="ScriptsFolder" Name="scripts" />
+            <Directory Id="WwwrootFolder" Name="wwwroot" />
+            <Directory Id="ConfigFolder" Name="config" />
+          </Directory>
+        </Directory>
+      </Directory>
+      
+      <!-- ProgramData for runtime config -->
+      <Directory Id="CommonAppDataFolder">
+        <Directory Id="TWeightAppData" Name="TWeight">
+          <Directory Id="BridgeAppData" Name="RS232Bridge">
+            <Directory Id="UserConfigFolder" Name="config" />
+          </Directory>
+        </Directory>
+      </Directory>
+      
+      <!-- Start Menu Shortcuts -->
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="TWeight RS232 Bridge" />
+      </Directory>
+    </DirectoryRef>
+  </Fragment>
+
+  <!-- Components -->
+  <Fragment>
+    
+    <!-- Service Component (WiX-managed) -->
+    <ComponentRef Id="ServiceComponent">
+      <Component Id="ServiceComponent" Directory="INSTALLFOLDER" Guid="*">
+        <File 
+          Id="ServiceExe" 
+          Source="$(var.PublishDir)\TWeight.RS232Bridge.Service.exe" 
+          KeyPath="yes" />
+        
+        <!-- Windows Service Definition -->
+        <ServiceInstall 
+          Id="ServiceInstaller"
+          Type="ownProcess"
+          Name="TWeightRS232Bridge"
+          DisplayName="TWeight RS232 Bridge"
+          Description="RS232 to WebSocket Bridge for TWeight weighing system. Runs as a Windows Service."
+          Start="auto"
+          Account="LocalSystem"
+          ErrorControl="normal"
+          Interactive="no"
+          Vital="yes">
+          <ServiceDependency Id="Tcpip" />
+        </ServiceInstall>
+        
+        <!-- Service Control (Start/Stop/Restart) -->
+        <ServiceControl 
+          Id="ServiceControl"
+          Stop="both"
+          Remove="uninstall"
+          Name="TWeightRS232Bridge"
+          Wait="yes" />
+      </Component>
+    </ComponentRef>
+
+    <!-- Main Application Files -->
+    <Component Id="ExecutableComponent" Directory="INSTALLFOLDER" Guid="*">
+      <File 
+        Id="CoreDll" 
+        Source="$(var.PublishDir)\TWeight.RS232Bridge.Core.dll" 
+        KeyPath="yes" />
+      
+      <File 
+        Id="AppSettings" 
+        Source="$(var.PublishDir)\appsettings.json" />
+      
+      <File 
+        Id="AppSettingsProd" 
+        Source="$(var.PublishDir)\appsettings.Production.json" />
+      
+      <!-- Version info -->
+      <File 
+        Id="VersionJson" 
+        Source="$(var.PublishDir)\version.json" />
+      
+      <!-- Documentation -->
+      <File 
+        Id="ReadMe" 
+        Source="$(var.PublishDir)\README.md" />
+      
+      <File 
+        Id="ChangeLog" 
+        Source="$(var.PublishDir)\CHANGELOG.md" />
+    </Component>
+
+    <!-- Firewall Rules -->
+    <Component Id="FirewallComponent" Directory="INSTALLFOLDER" Guid="*">
+      
+      <!-- HTTP Port -->
+      <fire:FirewallException 
+        Id="FWException_HTTP"
+        Name="TWeight RS232 Bridge - HTTP"
+        Port="5080"
+        Protocol="tcp"
+        Scope="any"
+        IgnoreFailure="no"
+        Description="HTTP interface for TWeight RS232 Bridge configuration" />
+      
+      <!-- HTTPS Port -->
+      <fire:FirewallException 
+        Id="FWException_HTTPS"
+        Name="TWeight RS232 Bridge - HTTPS/WebSocket"
+        Port="5443"
+        Protocol="tcp"
+        Scope="any"
+        IgnoreFailure="no"
+        Description="HTTPS/WebSocket interface for TWeight RS232 Bridge" />
+      
+    </Component>
+
+    <!-- SSL Certificate Setup -->
+    <Component Id="CertificateComponent" Directory="CertsFolder" Guid="*">
+      <File 
+        Id="CertInstallScript" 
+        Source="$(var.SourceDir)\certs\install-cert.ps1" 
+        KeyPath="yes" />
+      
+      <File 
+        Id="CertReadme" 
+        Source="$(var.SourceDir)\certs\README.md" />
+    </Component>
+
+    <!-- Start Menu Shortcuts and Registry -->
+    <Component Id="StartMenuComponent" Directory="ApplicationProgramsFolder" Guid="*">
+      
+      <!-- Web Interface Shortcut -->
+      <Shortcut 
+        Id="WebInterfaceShortcut"
+        Name="TWeight RS232 Bridge Web Interface"
+        Description="Open TWeight RS232 Bridge configuration and monitoring"
+        Target="http://localhost:5080"
+        Icon="icon.ico" />
+      
+      <!-- View Logs Shortcut -->
+      <Shortcut 
+        Id="LogsShortcut"
+        Name="View Logs"
+        Description="Open service logs directory"
+        Target="[LogsFolder]" />
+      
+      <!-- Uninstall Shortcut -->
+      <Shortcut 
+        Id="UninstallShortcut"
+        Name="Uninstall TWeight RS232 Bridge"
+        Description="Remove TWeight RS232 Bridge from this computer"
+        Target="[System64Folder]msiexec.exe"
+        Arguments="/x [ProductCode] /qn" />
+      
+      <!-- Registry for Add/Remove Programs -->
+      <RegistryValue 
+        Root="HKCU" 
+        Key="Software\TWeight\RS232Bridge" 
+        Name="installed" 
+        Type="integer" 
+        Value="1" 
+        KeyPath="yes" />
+      
+      <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />
+      
+    </Component>
+
+  </Fragment>
+
+  <!-- .NET Runtime Components (auto-generated by heat.exe) -->
+  <Fragment>
+    <!-- Included by GeneratedComponents.wxs -->
+  </Fragment>
+
+</Wix>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <UI Id="CustomUI">
+      <!-- Use WiX standard dialogs -->
+      <UIRef Id="WixUI_InstallDir" />
+      <UIRef Id="WixUI_ErrorProgressText" />
+      
+      <!-- Dialog Sequence -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg">1</Publish>
+      <Publish Dialog="WelcomeDlg" Control="Cancel" Event="SpawnDialog" Value="CancelDlg">1</Publish>
+      
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]">NOT WIXUI_DONTVALIDATEPATH</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg">WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID</Publish>
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2">_BrowseProperty</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Cancel" Event="SpawnDialog" Value="CancelDlg">1</Publish>
+      
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Cancel" Event="SpawnDialog" Value="CancelDlg">1</Publish>
+      
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return">1</Publish>
+      <Publish Dialog="ExitDialog" Control="Cancel" Event="EndDialog" Value="Return">1</Publish>
+      
+      <!-- Suppressed Dialogs -->
+      <Publish Dialog="CancelDlg" Control="OK" Event="EndDialog" Value="Cancel">1</Publish>
+      <Publish Dialog="CancelDlg" Control="Cancel" Event="EndDialog" Value="Cancel">1</Publish>
+      
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SetTargetPath" Value="[_BrowseProperty]">1</Publish>
+      <Publish Dialog="BrowseDlg" Control="OK" Event="EndDialog" Value="Return">1</Publish>
+      <Publish Dialog="BrowseDlg" Control="Cancel" Event="EndDialog" Value="Return">1</Publish>
+      
+      <!-- Welcome and Finish Messages -->
+      <Property Id="WIXUI_WELCOMETEXT">Welcome to the TWeight RS232 Bridge Installer
+
+This wizard will install TWeight RS232 Bridge service on your computer.
+
+The service will:
+• Run automatically when Windows starts
+• Listen on HTTP port 5080
+• Listen on HTTPS port 5443 (WebSocket)
+• Manage serial port communication for weight scales
+• Provide real-time data via WebSocket
+
+Click Next to continue installation.</Property>
+      
+      <Property Id="WIXUI_FINISHTEXT">TWeight RS232 Bridge has been successfully installed!
+
+The Windows Service is now running. You can:
+
+1. Access the web interface at: http://localhost:5080
+2. Configure serial port settings
+3. Monitor real-time weight data
+
+The service will start automatically when Windows restarts.
+
+To view status or troubleshoot, use Windows Services (services.msc).
+
+Thank you for using TWeight RS232 Bridge!</Property>
+
+      <!-- Branding Images -->
+      <!-- Note: These paths assume images are in the installer directory -->
+      <Property Id="WIXUI_BANNERBITMAP" Value="banner.bmp" />
+      <Property Id="WIXUI_DIALOGBITMAP" Value="dialog.bmp" />
+      
+    </UI>
+  </Fragment>
+</Wix>

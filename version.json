@@ -1,0 +1,11 @@
+{
+  "gitHash": "unknown",
+  "build": 8,
+  "version": "1.0.8",
+  "changeLog": {
+    "1.0.8": "Fixed System.IO.Ports platform issue by clean rebuild with proper Windows runtime",
+    "1.0.7": "Fixed MSI installer to properly include wwwroot folder structure for static files (Web UI Admin)",
+    "1.0.0": "Initial release - RS232 Bridge as Windows Service with WebSocket support, SSL certificate auto-generation, firewall configuration, and MSI installer"
+  },
+  "releaseDate": "2026-01-31"
+}

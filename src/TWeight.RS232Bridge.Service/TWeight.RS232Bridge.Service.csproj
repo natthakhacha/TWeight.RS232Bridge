@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Project Identity -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    
+    <!-- Code Configuration -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>TWeight-RS232Bridge-Service</UserSecretsId>
+    <RootNamespace>TWeight.RS232Bridge.Service</RootNamespace>
+    <AssemblyName>TWeight.RS232Bridge.Service</AssemblyName>
+    <OutputType>Exe</OutputType>
+    
+    <!-- Platform Support -->
+    <UseWindowsForms>false</UseWindowsForms>
+    <UseWPF>false</UseWPF>
+    
+    <!-- Version Information (will be auto-updated by version.ps1) -->
+    <Version>1.0.5</Version>
+    <AssemblyVersion>1.0.5.0</AssemblyVersion>
+    <FileVersion>1.0.5.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    
+    <!-- Metadata -->
+    <Authors>TWeight Team</Authors>
+    <Company>TWeight</Company>
+    <Product>TWeight RS232 Bridge</Product>
+    <Description>RS232 to WebSocket Bridge Windows Service for weighing systems</Description>
+    <Copyright>Copyright © 2026 TWeight</Copyright>
+    <PackageProjectUrl>https://github.com/natthakhacha/Tweightv3</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/natthakhacha/Tweightv3</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    
+    <!-- Optimization -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <PackageReference Include="Serilog" Version="4.1.0" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TWeight.RS232Bridge.Core\TWeight.RS232Bridge.Core.csproj" />
+  </ItemGroup>
+
+</Project>
+
+
+
+
+

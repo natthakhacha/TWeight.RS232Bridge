@@ -1,0 +1,2 @@
+Firewall configuration placeholder for WiX installer.
+This file is used as a KeyPath for firewall rules component.

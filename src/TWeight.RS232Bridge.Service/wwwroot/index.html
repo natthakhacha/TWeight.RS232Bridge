@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TWeight RS232 Bridge - Admin</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        header h1 {
+            font-size: 1.5rem;
+        }
+        
+        .status-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        
+        .status-running {
+            background: var(--success);
+            color: white;
+        }
+        
+        .status-stopped {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            font-size: 1.125rem;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card h2 .icon {
+            font-size: 1.25rem;
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 8px;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+        }
+        
+        .weight-display {
+            text-align: center;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .weight-value {
+            font-size: 3rem;
+            font-weight: 700;
+            font-family: 'Consolas', monospace;
+        }
+        
+        .weight-unit {
+            font-size: 1.5rem;
+            opacity: 0.8;
+        }
+        
+        .weight-status {
+            margin-top: 8px;
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: var(--text);
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .status-dot.connected {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+        
+        .status-dot.disconnected {
+            background: var(--danger);
+        }
+        
+        .log-container {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.8rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 2px 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .log-time {
+            color: #94a3b8;
+        }
+        
+        .log-info { color: #38bdf8; }
+        .log-success { color: #4ade80; }
+        .log-warning { color: #fbbf24; }
+        .log-error { color: #f87171; }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            background: var(--text);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>🔌 TWeight RS232 Bridge</h1>
+                <small>RS232 to WebSocket Bridge Management</small>
+            </div>
+            <span id="service-status" class="status-badge status-stopped">Checking...</span>
+        </header>
+        
+        <div class="grid">
+            <!-- Weight Display -->
+            <div class="card">
+                <h2><span class="icon">⚖️</span> น้ำหนักปัจจุบัน</h2>
+                <div class="weight-display">
+                    <div class="weight-value" id="weight-value">---</div>
+                    <div class="weight-unit" id="weight-unit">kg</div>
+                    <div class="weight-status" id="weight-status">รอข้อมูล...</div>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="ws-clients">0</div>
+                        <div class="stat-label">WebSocket Clients</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="uptime">--:--</div>
+                        <div class="stat-label">Uptime</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Serial Port Status -->
+            <div class="card">
+                <h2><span class="icon">🔗</span> Serial Port</h2>
+                <div class="connection-status">
+                    <span class="status-dot disconnected" id="serial-dot"></span>
+                    <span id="serial-status">ไม่ได้เชื่อมต่อ</span>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-success" onclick="reconnectSerial()">🔄 เชื่อมต่อใหม่</button>
+                    <button class="btn btn-danger" onclick="disconnectSerial()">⏹️ ตัดการเชื่อมต่อ</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <!-- Serial Configuration -->
+            <div class="card">
+                <h2><span class="icon">⚙️</span> ตั้งค่า Serial Port</h2>
+                <form id="serial-form">
+                    <div class="form-group">
+                        <label>COM Port</label>
+                        <select id="serial-port">
+                            <option value="COM1">COM1</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Baud Rate</label>
+                            <select id="serial-baudrate">
+                                <option value="9600">9600</option>
+                                <option value="19200">19200</option>
+                                <option value="38400">38400</option>
+                                <option value="115200">115200</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Data Bits</label>
+                            <select id="serial-databits">
+                                <option value="7">7</option>
+                                <option value="8" selected>8</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Stop Bits</label>
+                            <select id="serial-stopbits">
+                                <option value="One">1</option>
+                                <option value="Two">2</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Parity</label>
+                            <select id="serial-parity">
+                                <option value="None">None</option>
+                                <option value="Even">Even</option>
+                                <option value="Odd">Odd</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary" onclick="testSerial()">🧪 ทดสอบ</button>
+                        <button type="button" class="btn btn-success" onclick="saveSerialConfig()">💾 บันทึก</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Parser Configuration -->
+            <div class="card">
+                <h2><span class="icon">📝</span> ตั้งค่า Parser</h2>
+                <form id="parser-form">
+                    <div class="form-group">
+                        <label>Regex Pattern</label>
+                        <input type="text" id="parser-pattern" value="([+-]?\d+\.?\d*)\s*(kg|g|lb)?">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Weight Group</label>
+                            <input type="number" id="parser-weight-group" value="1" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Unit Group</label>
+                            <input type="number" id="parser-unit-group" value="2" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Stable Pattern</label>
+                        <input type="text" id="parser-stable" value="ST">
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-info" onclick="autoDetectParser()">🔍 Auto-Detect</button>
+                        <button type="button" class="btn btn-success" onclick="saveParserConfig()">💾 บันทึก</button>
+                    </div>
+                </form>
+                
+                <!-- Auto-detect Result Panel -->
+                <div id="auto-detect-panel" style="display: none; margin-top: 16px; padding: 12px; background: #f0f9ff; border-radius: 8px; border: 1px solid #0ea5e9;">
+                    <h4 style="margin: 0 0 8px 0; color: #0369a1;">🎯 ผลการตรวจจับอัตโนมัติ</h4>
+                    <div id="auto-detect-status" style="margin-bottom: 8px;"></div>
+                    <div id="auto-detect-samples" style="font-family: monospace; font-size: 12px; background: #1e293b; color: #22d3ee; padding: 8px; border-radius: 4px; max-height: 120px; overflow-y: auto; margin-bottom: 8px;"></div>
+                    <div id="auto-detect-result" style="margin-bottom: 8px;"></div>
+                    <button type="button" class="btn btn-primary" id="btn-apply-pattern" onclick="applyDetectedPattern()" style="display: none;">✓ ใช้ Pattern นี้</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <!-- WebSocket Configuration -->
+            <div class="card">
+                <h2><span class="icon">🌐</span> ตั้งค่า WebSocket</h2>
+                <form id="ws-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Port</label>
+                            <input type="number" id="ws-port" value="3002">
+                        </div>
+                        <div class="form-group">
+                            <label>Path</label>
+                            <input type="text" id="ws-path" value="/api/ws">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="ws-ssl"> เปิดใช้งาน SSL (wss://)
+                        </label>
+                    </div>
+                    <button type="button" class="btn btn-success" onclick="saveWebSocketConfig()">💾 บันทึก</button>
+                </form>
+            </div>
+            
+            <!-- Service Control -->
+            <div class="card">
+                <h2><span class="icon">🎛️</span> ควบคุม Service</h2>
+                <div class="btn-group" style="margin-bottom: 16px;">
+                    <button class="btn btn-warning" onclick="restartService()">🔄 Restart Service</button>
+                    <button class="btn btn-primary" onclick="refreshStatus()">🔃 Refresh</button>
+                </div>
+                
+                <h3 style="font-size: 0.875rem; margin-bottom: 8px;">Log</h3>
+                <div class="log-container" id="log-container">
+                    <div class="log-entry"><span class="log-time">[--:--:--]</span> <span class="log-info">Waiting for connection...</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        const API_BASE = '';
+        let ws = null;
+        
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => toast.className = 'toast', 3000);
+        }
+        
+        // Extract error message from API response or Error object
+        function getErrorMessage(error) {
+            if (typeof error === 'string') return error;
+            if (error.title) return error.title;
+            if (error.message) return error.message;
+            if (error.errors) {
+                const firstKey = Object.keys(error.errors)[0];
+                if (firstKey && error.errors[firstKey][0]) {
+                    return error.errors[firstKey][0];
+                }
+            }
+            return 'Unknown error';
+        }
+        
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const container = document.getElementById('log-container');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${message}</span>`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+            
+            // Keep only last 50 entries
+            while (container.children.length > 50) {
+                container.removeChild(container.firstChild);
+            }
+        }
+        
+        // Fetch status
+        async function fetchStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+                
+                // Update service status
+                const statusBadge = document.getElementById('service-status');
+                statusBadge.textContent = data.serviceState;
+                statusBadge.className = 'status-badge ' + (data.serviceState === 'Running' ? 'status-running' : 'status-stopped');
+                
+                // Update serial status
+                const serialDot = document.getElementById('serial-dot');
+                const serialStatus = document.getElementById('serial-status');
+                serialDot.className = 'status-dot ' + (data.serialConnected ? 'connected' : 'disconnected');
+                serialStatus.textContent = data.serialConnected ? `เชื่อมต่อ ${data.serialPort}` : 'ไม่ได้เชื่อมต่อ';
+                
+                // Update stats
+                document.getElementById('ws-clients').textContent = data.webSocketClientCount;
+                
+                // Format uptime
+                const uptime = data.uptime.split('.')[0]; // Remove milliseconds
+                document.getElementById('uptime').textContent = uptime;
+                
+                // Update weight if available
+                if (data.lastWeight) {
+                    updateWeight(data.lastWeight);
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('Error fetching status:', error);
+                addLog('Failed to fetch status: ' + error.message, 'error');
+            }
+        }
+        
+        // Update weight display
+        function updateWeight(weight) {
+            document.getElementById('weight-value').textContent = weight.weight.toFixed(2);
+            document.getElementById('weight-unit').textContent = weight.unit;
+            
+            const status = weight.stable ? '✓ เสถียร' : '⏳ กำลังวัด...';
+            const time = new Date(weight.timestamp).toLocaleTimeString();
+            document.getElementById('weight-status').textContent = `${status} | ${time}`;
+        }
+        
+        // Fetch config
+        async function fetchConfig() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config`);
+                const config = await response.json();
+                
+                // Serial config
+                document.getElementById('serial-baudrate').value = config.serial.baudRate;
+                document.getElementById('serial-databits').value = config.serial.dataBits;
+                document.getElementById('serial-stopbits').value = config.serial.stopBits;
+                document.getElementById('serial-parity').value = config.serial.parity;
+                
+                // Parser config
+                document.getElementById('parser-pattern').value = config.serial.parser.pattern;
+                document.getElementById('parser-weight-group').value = config.serial.parser.weightGroup;
+                document.getElementById('parser-unit-group').value = config.serial.parser.unitGroup;
+                document.getElementById('parser-stable').value = config.serial.parser.stablePattern || '';
+                
+                // WebSocket config
+                document.getElementById('ws-port').value = config.webSocket.port;
+                document.getElementById('ws-path').value = config.webSocket.path;
+                document.getElementById('ws-ssl').checked = config.webSocket.enableSsl;
+                
+                return config;
+            } catch (error) {
+                console.error('Error fetching config:', error);
+                addLog('Failed to fetch config: ' + error.message, 'error');
+            }
+        }
+        
+        // Fetch available ports
+        async function fetchPorts() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status/ports`);
+                const ports = await response.json();
+                
+                const select = document.getElementById('serial-port');
+                select.innerHTML = '';
+                
+                if (ports.length === 0) {
+                    select.innerHTML = '<option value="">ไม่พบ COM Port</option>';
+                } else {
+                    ports.forEach(port => {
+                        const option = document.createElement('option');
+                        option.value = port;
+                        option.textContent = port;
+                        select.appendChild(option);
+                    });
+                }
+                
+                // Set current port from config
+                const config = await fetchConfig();
+                if (config && config.serial) {
+                    select.value = config.serial.port;
+                }
+            } catch (error) {
+                console.error('Error fetching ports:', error);
+            }
+        }
+        
+        // Test serial connection
+        async function testSerial() {
+            try {
+                const response = await fetch(`${API_BASE}/api/service/serial/test`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        port: document.getElementById('serial-port').value,
+                        baudRate: parseInt(document.getElementById('serial-baudrate').value),
+                        dataBits: parseInt(document.getElementById('serial-databits').value),
+                        stopBits: document.getElementById('serial-stopbits').value,
+                        parity: document.getElementById('serial-parity').value
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    addLog(result.message, 'success');
+                } else {
+                    showToast(result.message, 'error');
+                    addLog(result.message, 'error');
+                }
+            } catch (error) {
+                const errorMsg = getErrorMessage(error);
+                showToast('Error: ' + errorMsg, 'error');
+                addLog('Test failed: ' + errorMsg, 'error');
+            }
+        }
+        
+        // Save serial config
+        async function saveSerialConfig() {
+            try {
+                const config = {
+                    port: document.getElementById('serial-port').value,
+                    baudRate: parseInt(document.getElementById('serial-baudrate').value),
+                    dataBits: parseInt(document.getElementById('serial-databits').value),
+                    stopBits: document.getElementById('serial-stopbits').value,
+                    parity: document.getElementById('serial-parity').value,
+                    enabled: true,
+                    readTimeout: 1000,
+                    writeTimeout: 1000,
+                    parser: {
+                        type: 'regex',
+                        pattern: document.getElementById('parser-pattern').value,
+                        weightGroup: parseInt(document.getElementById('parser-weight-group').value),
+                        unitGroup: parseInt(document.getElementById('parser-unit-group').value),
+                        lineDelimiter: '\r\n',
+                        stablePattern: document.getElementById('parser-stable').value
+                    }
+                };
+                
+                const response = await fetch(`${API_BASE}/api/config/serial?restart=true`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    showToast('บันทึกและ restart สำเร็จ', 'success');
+                    addLog('Serial config saved and restarting...', 'success');
+                } else {
+                    const error = await response.json();
+                    const errorMsg = getErrorMessage(error);
+                    showToast('Error: ' + errorMsg, 'error');
+                    addLog('Save failed: ' + errorMsg, 'error');
+                }
+            } catch (error) {
+                const errorMsg = getErrorMessage(error);
+                showToast('Error: ' + errorMsg, 'error');
+                addLog('Save failed: ' + errorMsg, 'error');
+            }
+        }
+        
+        // Auto-detect parser pattern
+        let detectedPatternData = null;
+        
+        async function autoDetectParser() {
+            const panel = document.getElementById('auto-detect-panel');
+            const statusDiv = document.getElementById('auto-detect-status');
+            const samplesDiv = document.getElementById('auto-detect-samples');
+            const resultDiv = document.getElementById('auto-detect-result');
+            const applyBtn = document.getElementById('btn-apply-pattern');
+            
+            panel.style.display = 'block';
+            statusDiv.innerHTML = '<span style="color: #0369a1;">⏳ กำลังจับข้อมูลจาก Serial Port... (3 วินาที)</span>';
+            samplesDiv.innerHTML = '';
+            resultDiv.innerHTML = '';
+            applyBtn.style.display = 'none';
+            detectedPatternData = null;
+            
+            addLog('Starting auto-detect parser...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/service/serial/capture`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        durationMs: 3000,
+                        maxLines: 10
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success && result.capturedLines && result.capturedLines.length > 0) {
+                    // แสดง samples
+                    statusDiv.innerHTML = `<span style="color: #059669;">✓ จับข้อมูลได้ ${result.sampleCount} บรรทัด</span>`;
+                    samplesDiv.innerHTML = result.capturedLines.map(line => 
+                        `<div style="padding: 2px 0; border-bottom: 1px solid #334155;">${escapeHtml(line)}</div>`
+                    ).join('');
+                    
+                    if (result.detectedPattern) {
+                        const dp = result.detectedPattern;
+                        detectedPatternData = dp;
+                        
+                        resultDiv.innerHTML = `
+                            <div style="background: #ecfdf5; padding: 10px; border-radius: 6px; border: 1px solid #10b981;">
+                                <div style="font-weight: bold; color: #059669; margin-bottom: 6px;">
+                                    🎯 ตรวจพบ: ${dp.patternName} (ความมั่นใจ ${dp.confidence.toFixed(0)}%)
+                                </div>
+                                <div style="font-size: 12px; color: #374151;">
+                                    <div><strong>Pattern:</strong> <code style="background: #e5e7eb; padding: 2px 4px; border-radius: 3px;">${escapeHtml(dp.pattern)}</code></div>
+                                    <div><strong>Weight Group:</strong> ${dp.weightGroup} | <strong>Unit Group:</strong> ${dp.unitGroup}</div>
+                                    <div><strong>Stable Pattern:</strong> "${dp.stablePattern || '-'}"</div>
+                                    <div style="margin-top: 4px; color: #059669;">
+                                        <strong>ตัวอย่าง:</strong> "${escapeHtml(dp.sampleMatch || '')}" → <strong>${dp.extractedWeight}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        applyBtn.style.display = 'inline-block';
+                        addLog(`Detected: ${dp.patternName} (${dp.confidence.toFixed(0)}% confidence)`, 'success');
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div style="background: #fef3c7; padding: 10px; border-radius: 6px; border: 1px solid #f59e0b; color: #92400e;">
+                                ⚠️ ไม่สามารถตรวจจับ Pattern ได้อัตโนมัติ กรุณาตั้งค่าเอง
+                            </div>
+                        `;
+                        addLog('Could not auto-detect pattern', 'warning');
+                    }
+                } else {
+                    statusDiv.innerHTML = `<span style="color: #dc2626;">❌ ${result.message || 'ไม่ได้รับข้อมูล'}</span>`;
+                    samplesDiv.innerHTML = '<div style="color: #9ca3af;">ไม่มีข้อมูล - ตรวจสอบว่าตาชั่งเปิดและส่งข้อมูลอยู่</div>';
+                    addLog('Auto-detect failed: ' + result.message, 'error');
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<span style="color: #dc2626;">❌ Error: ${getErrorMessage(error)}</span>`;
+                addLog('Auto-detect error: ' + getErrorMessage(error), 'error');
+            }
+        }
+        
+        function applyDetectedPattern() {
+            if (!detectedPatternData) return;
+            
+            document.getElementById('parser-pattern').value = detectedPatternData.pattern;
+            document.getElementById('parser-weight-group').value = detectedPatternData.weightGroup;
+            document.getElementById('parser-unit-group').value = detectedPatternData.unitGroup;
+            document.getElementById('parser-stable').value = detectedPatternData.stablePattern || '';
+            
+            showToast('นำ Pattern มาใส่แล้ว กด "บันทึก" เพื่อใช้งาน', 'success');
+            addLog('Applied detected pattern: ' + detectedPatternData.patternName, 'success');
+            
+            // Hide the panel
+            document.getElementById('auto-detect-panel').style.display = 'none';
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Save parser config
+        async function saveParserConfig() {
+            try {
+                const config = {
+                    type: 'regex',
+                    pattern: document.getElementById('parser-pattern').value,
+                    weightGroup: parseInt(document.getElementById('parser-weight-group').value),
+                    unitGroup: parseInt(document.getElementById('parser-unit-group').value),
+                    lineDelimiter: '\r\n',
+                    stablePattern: document.getElementById('parser-stable').value
+                };
+                
+                const response = await fetch(`${API_BASE}/api/config/parser?restart=true`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    showToast('บันทึก Parser config สำเร็จ', 'success');
+                    addLog('Parser config saved', 'success');
+                } else {
+                    const error = await response.json();
+                    showToast('Error: ' + getErrorMessage(error), 'error');
+                }
+            } catch (error) {
+                showToast('Error: ' + getErrorMessage(error), 'error');
+            }
+        }
+        
+        // Save WebSocket config
+        async function saveWebSocketConfig() {
+            try {
+                const config = {
+                    enabled: true,
+                    port: parseInt(document.getElementById('ws-port').value),
+                    path: document.getElementById('ws-path').value,
+                    enableSsl: document.getElementById('ws-ssl').checked,
+                    heartbeatInterval: 30000,
+                    allowedOrigins: ['*']
+                };
+                
+                const response = await fetch(`${API_BASE}/api/config/websocket?restart=true`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    showToast('บันทึก WebSocket config สำเร็จ', 'success');
+                    addLog('WebSocket config saved and restarting...', 'success');
+                } else {
+                    const error = await response.json();
+                    showToast('Error: ' + getErrorMessage(error), 'error');
+                }
+            } catch (error) {
+                showToast('Error: ' + getErrorMessage(error), 'error');
+            }
+        }
+        
+        // Reconnect serial
+        async function reconnectSerial() {
+            try {
+                const response = await fetch(`${API_BASE}/api/service/serial/reconnect`, { method: 'POST' });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast(result.message, 'success');
+                    addLog('Serial reconnected: ' + result.port, 'success');
+                } else {
+                    showToast(result.message, 'error');
+                    addLog('Reconnect failed: ' + result.message, 'error');
+                }
+                
+                fetchStatus();
+            } catch (error) {
+                showToast('Error: ' + getErrorMessage(error), 'error');
+            }
+        }
+        
+        // Disconnect serial
+        async function disconnectSerial() {
+            try {
+                const response = await fetch(`${API_BASE}/api/service/serial/disconnect`, { method: 'POST' });
+                const result = await response.json();
+                showToast(result.message, 'success');
+                addLog('Serial disconnected', 'warning');
+                fetchStatus();
+            } catch (error) {
+                showToast('Error: ' + getErrorMessage(error), 'error');
+            }
+        }
+        
+        // Restart service
+        async function restartService() {
+            try {
+                const response = await fetch(`${API_BASE}/api/service/restart`, { method: 'POST' });
+                const result = await response.json();
+                showToast(result.message, 'success');
+                addLog('Service restart initiated...', 'warning');
+                
+                // Wait and refresh
+                setTimeout(() => {
+                    fetchStatus();
+                    addLog('Service restarted', 'success');
+                }, 2000);
+            } catch (error) {
+                showToast('Error: ' + getErrorMessage(error), 'error');
+            }
+        }
+        
+        // Refresh status
+        function refreshStatus() {
+            fetchStatus();
+            fetchPorts();
+            addLog('Status refreshed', 'info');
+        }
+        
+        // Connect to WebSocket for live updates
+        function connectWebSocket() {
+            const wsPort = document.getElementById('ws-port')?.value || 3002;
+            const wsPath = document.getElementById('ws-path')?.value || '/api/ws';
+            const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${location.hostname}:${wsPort}${wsPath}`;
+            
+            try {
+                ws = new WebSocket(wsUrl);
+                
+                ws.onopen = () => {
+                    addLog('WebSocket connected', 'success');
+                };
+                
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === 'weight_update' && data.data) {
+                        updateWeight(data.data);
+                    }
+                };
+                
+                ws.onclose = () => {
+                    addLog('WebSocket disconnected', 'warning');
+                    // Reconnect after 5 seconds
+                    setTimeout(connectWebSocket, 5000);
+                };
+                
+                ws.onerror = () => {
+                    addLog('WebSocket error', 'error');
+                };
+            } catch (error) {
+                addLog('WebSocket connection failed: ' + error.message, 'error');
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchStatus();
+            fetchPorts();
+            fetchConfig();
+            
+            // Refresh status every 10 seconds
+            setInterval(fetchStatus, 10000);
+            
+            // Try to connect WebSocket after config is loaded
+            setTimeout(connectWebSocket, 2000);
+            
+            addLog('Dashboard initialized', 'info');
+        });
+    </script>
+</body>
+</html>

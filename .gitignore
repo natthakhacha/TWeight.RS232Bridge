@@ -1,0 +1,36 @@
+# .NET Build outputs
+bin/
+obj/
+publish/
+output/
+
+# Build artifacts
+*.msi
+*.wixobj
+*.wixpdb
+
+# Logs
+logs/
+*.log
+
+# IDE
+.vs/
+.vscode/
+*.suo
+*.user
+
+# NuGet
+*.nupkg
+packages/
+
+# WiX temporary files
+.wix/
+wix-build/
+GeneratedComponents.wxs
+
+# Windows reserved file
+nul
+
+# OS files
+Thumbs.db
+.DS_Store

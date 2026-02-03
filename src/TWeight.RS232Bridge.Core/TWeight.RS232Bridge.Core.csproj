@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TWeight.RS232Bridge.Core</RootNamespace>
+    <AssemblyName>TWeight.RS232Bridge.Core</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>TWeight Team</Authors>
+    <Description>Core library for RS232 to WebSocket Bridge</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
